@@ -63,6 +63,12 @@ jobs:
               9: "سەرماوەز", 10: "بەفرانبار", 11: "ڕێبەندان", 12: "ڕەشەمە"
           }
 
+          months_fa = {
+              1: "فروردین", 2: "اردیبهشت", 3: "خرداد", 4: "تیر",
+              5: "مرداد", 6: "شهریور", 7: "مهر", 8: "آبان",
+              9: "آذر", 10: "دی", 11: "بهمن", 12: "اسفند"
+          }
+
           hijri = Gregorian(now.year, now.month, now.day).to_hijri()
           jalali = jdatetime.date.fromgregorian(date=now.date())
           kurdish_year = jalali.year + 1321
@@ -72,7 +78,7 @@ jobs:
               f"ڕێکەوتی زایینی {now.day} ( {months_gr[now.month]} - {now.month:02d} ) ی {now.year}\n"
               f"ڕێکەوتی کۆچی {hijri.day} ( {months_hj[hijri.month]} - {hijri.month:02d} ) ی {hijri.year}\n"
               f"ڕێکەوتی کوردی {jalali.day} ( {months_ir[jalali.month]} - {jalali.month:02d} ) ی {kurdish_year}\n"
-              f"ڕێکەوتی ئێرانی {jalali.day} ( {months_ir[jalali.month]} - {jalali.month:02d} ) ی {jalali.year}"
+              f"ڕێکەوتی ئێرانی {jalali.day} ( {months_fa[jalali.month]} - {jalali.month:02d} ) ی {jalali.year}"
           )
 
           url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
