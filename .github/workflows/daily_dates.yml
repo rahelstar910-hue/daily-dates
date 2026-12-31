@@ -1,0 +1,81 @@
+name: Daily Dates to Telegram
+
+on:
+  schedule:
+    - cron: "0 5 * * *"   # ~08:00 AM Sulaymaniyah (UTC+3)
+  workflow_dispatch:
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install packages
+        run: pip install hijri-converter jdatetime pytz requests
+
+      - name: Send daily dates
+        env:
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+        run: |
+          python - <<'EOF'
+          import os
+          from datetime import datetime
+          import pytz
+          import requests
+          from hijri_converter import Gregorian
+          import jdatetime
+
+          BOT_TOKEN = os.environ["TG_BOT_TOKEN"]
+          CHAT_ID = os.environ["TG_CHAT_ID"]
+
+          tz = pytz.timezone("Asia/Baghdad")
+          now = datetime.now(tz)
+
+          days_ku = [
+              "دووشەممە",
+              "سێشەممە",
+              "چوارشەممە",
+              "پێنجشەممە",
+              "هەینی",
+              "شەممە",
+              "یەکشەممە",
+          ]
+
+          months_gr = {
+              1: "کانوونی دووەم", 2: "شوبات", 3: "ئازار", 4: "نیسان",
+              5: "ئایار", 6: "حوزەیران", 7: "تەممووز", 8: "ئاب",
+              9: "ئەیلوول", 10: "تشرینی یەکەم", 11: "تشرینی دووەم", 12: "کانوونی یەکەم"
+          }
+
+          months_hj = {
+              1: "موحەڕەم", 2: "سەفەر", 3: "ڕەبیعولئەوەل", 4: "ڕەبیعولئاخر",
+              5: "جەمادیولئەوەل", 6: "جەمادیولئاخر", 7: "ڕەجەب", 8: "شەعبان",
+              9: "ڕەمەزان", 10: "شەوال", 11: "زولقەعدە", 12: "زولحیجە"
+          }
+
+          months_ir = {
+              1: "خاکەلێوە", 2: "گوڵان", 3: "جۆزەردان", 4: "پووشپەڕ",
+              5: "گەلاوێژ", 6: "خەرمانان", 7: "ڕەزبەر", 8: "گەڵاڕێزان",
+              9: "سەرماوەز", 10: "بەفرانبار", 11: "ڕێبەندان", 12: "ڕەشەمە"
+          }
+
+          hijri = Gregorian(now.year, now.month, now.day).to_hijri()
+          jalali = jdatetime.date.fromgregorian(date=now.date())
+          kurdish_year = jalali.year + 1321
+
+          text = (
+              f"ڕۆژی {days_ku[now.weekday()]}\n"
+              f"ڕێکەوتی زایینی {now.day} ( {months_gr[now.month]} - {now.month:02d} ) ی {now.year}\n"
+              f"ڕێکەوتی کۆچی {hijri.day} ( {months_hj[hijri.month]} - {hijri.month:02d} ) ی {hijri.year}\n"
+              f"ڕێکەوتی کوردی {jalali.day} ( {months_ir[jalali.month]} - {jalali.month:02d} ) ی {kurdish_year}\n"
+              f"ڕێکەوتی ئێرانی {jalali.day} ( {months_ir[jalali.month]} - {jalali.month:02d} ) ی {jalali.year}"
+          )
+
+          url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
+          resp = requests.post(url, json={"chat_id": CHAT_ID, "text": text}, timeout=20)
+          resp.raise_for_status()
+          EOF
